@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070706">
+  <meta name="description" content="Orbitra — актуальные космические запуски, миссии и новости индустрии.">
+  <title>Orbitra — космос начинается здесь</title>
+  <link rel="icon" type="image/png" href="/favicon/favicon-96x96.png" sizes="96x96" />
+<link rel="shortcut icon" href="/favicon/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-title" content="MyWebSite" />
+<link rel="manifest" href="/favicon/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="is-loading">
+  <div class="preloader" aria-live="polite">
+    <div class="loader-orbit">
+      <img class="loader-rocket" src="images/rocket.svg" alt="">
+    </div>
+    <p>Сайт загружается<span class="loading-dots"></span></p>
+  </div>
+
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="Orbitra — на главную">
+      <span class="brand-mark"><i></i></span>
+      <span>ORBITRA</span>
+    </a>
+    <nav class="nav" id="mainNav">
+      <a class="active" href="#home">Главная</a>
+      <a href="/launches">Запуски</a>
+      <a href="#news">Новости</a>
+      <a href="#about">О проекте</a>
+    </nav>
+    <div class="header-actions">
+      <button class="search-toggle" type="button" aria-label="Открыть поиск">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+        <span>Поиск</span>
+      </button>
+      <button class="menu-toggle" type="button" aria-label="Открыть меню"><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero section" id="home">
+      <div class="hero-orbit orbit-one"></div>
+      <div class="hero-orbit orbit-two"></div>
+      <div class="hero-copy reveal">
+        <div class="eyebrow"><span></span> Центр космических событий</div>
+        <h1>Будущее уже<br><em>на орбите.</em></h1>
+        <p>Следите за главными космическими запусками и миссиями планеты — точно, наглядно и без лишнего шума.</p>
+        <div class="hero-actions">
+          <a class="button button-primary magnetic" href="/launches">Смотреть запуски <span>↗</span></a>
+          <a class="text-link" href="#news"><span class="play">▶</span> Новости отрасли</a>
+        </div>
+        <div class="hero-stats">
+          <div><strong id="launchCount">12</strong><span>активных миссий</span></div>
+          <div><strong>06</strong><span>стартовых площадок</span></div>
+          <div><strong>24/7</strong><span>контроль событий</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual reveal">
+        <div class="planet" aria-hidden="true"><div class="planet-glow"></div></div>
+        <div class="next-launch-card glass">
+          <div class="card-top">
+            <span class="live-badge"><i></i> Ближайший запуск</span>
+            <span class="countdown-label">T−</span>
+          </div>
+          <p class="launch-provider">SPACEX · FLORIDA</p>
+          <h2>Falcon 9<br>Starlink Group 10–42</h2>
+          <div class="countdown" id="countdown">
+            <div><strong>00</strong><span>дней</span></div><b>:</b>
+            <div><strong>00</strong><span>часов</span></div><b>:</b>
+            <div><strong>00</strong><span>минут</span></div><b>:</b>
+            <div><strong>00</strong><span>секунд</span></div>
+          </div>
+          <button class="card-detail" type="button" data-launch-id="1">Детали миссии <span>→</span></button>
+        </div>
+        <img class="satellite" src="images/satellite.svg" alt="" aria-hidden="true">
+      </div>
+      <a class="scroll-hint" href="#launches"><span></span> Листайте, чтобы исследовать</a>
+    </section>
+
+    <section class="launches section" id="launches">
+      <div class="section-heading reveal">
+        <div><span class="section-number">01 / ЗАПУСКИ</span><h2>Следующие<br><em>точки отсчёта</em></h2></div>
+      </div>
+      <div class="controls reveal">
+        <label class="search-field">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+          <input id="launchSearch" type="search" placeholder="Название миссии или ракеты">
+        </label>
+        <label class="select-wrap"><span>Статус</span><select id="statusFilter"><option value="all">Все статусы</option><option value="ready">Готов к запуску</option><option value="tbc">Уточняется</option><option value="success">Успешно</option></select></label>
+        <label class="select-wrap"><span>Период</span><select id="dateFilter"><option value="all">Всё время</option><option value="week">7 дней</option><option value="month">30 дней</option></select></label>
+        <button class="view-all" id="resetFilters" type="button">Сбросить <span>↻</span></button>
+      </div>
+      <div class="launch-grid" id="launchGrid"></div>
+      <p class="empty-state" id="emptyState">В этой области космоса пока пусто. Измените параметры поиска.</p>
+      <button class="button button-outline" id="showMore" type="button">Показать больше миссий <span>↓</span></button>
+    </section>
+
+    <section class="ticker" aria-label="Космические организации">
+      <div class="ticker-track">
+        <div class="ticker-group"><span>SPACEX</span><i>✦</i><span>NASA</span><i>✦</i><span>ROSCOSMOS</span><i>✦</i><span>ESA</span><i>✦</i><span>JAXA</span><i>✦</i><span>ISRO</span><i>✦</i></div>
+      </div>
+    </section>
+
+    <section class="news section" id="news">
+      <div class="section-heading reveal">
+        <div><span class="section-number">02 / СИГНАЛЫ</span><h2>Новости из<br><em>завтрашнего дня</em></h2></div>
+        <a class="text-arrow" href="#">Все новости <span>↗</span></a>
+      </div>
+      <div class="news-grid" id="newsGrid">
+        <article class="news-featured reveal" id="newsFeatured">
+          <div class="news-art moon-art"><img src="images/moon.jpg" alt="Поверхность Луны"><span class="scan-line"></span></div>
+          <div class="news-content"><span class="tag">Исследования</span><time>08 июля 2026</time><h3>На обратной стороне Луны обнаружены следы древней вулканической активности</h3><p>Новые данные орбитального аппарата меняют представление об эволюции спутника Земли.</p><a href="#">Читать материал <span>→</span></a></div>
+        </article>
+        <div class="news-stack" id="newsStack">
+          <article class="news-small reveal"><div class="news-number">01</div><div><span class="tag">Технологии</span><h3>Новый ионный двигатель прошёл ключевые испытания</h3><time>07 июля 2026 · 4 мин</time></div><span class="round-arrow">↗</span></article>
+          <article class="news-small reveal"><div class="news-number">02</div><div><span class="tag">Миссии</span><h3>ESA представило маршрут экспедиции к астероиду Апофис</h3><time>05 июля 2026 · 6 мин</time></div><span class="round-arrow">↗</span></article>
+          <article class="news-small reveal"><div class="news-number">03</div><div><span class="tag">Открытия</span><h3>Телескоп Webb увидел атмосферу каменистой экзопланеты</h3><time>03 июля 2026 · 5 мин</time></div><span class="round-arrow">↗</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="about section" id="about">
+      <div class="about-symbol reveal"><span></span><i></i></div>
+      <div class="about-copy reveal"><span class="section-number">03 / О ПРОЕКТЕ</span><h2>Космос сложен.<br><em>Мы делаем его ближе.</em></h2><p>Orbitra собирает информацию о запусках, миссиях и разработках в одном месте. Никакого информационного шума — только факты, контекст и красота человеческого стремления вверх.</p><div class="data-source"><span>Источник данных</span><strong>THE SPACE DEVS / LAUNCH LIBRARY 2</strong></div></div>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand" href="#home"><span class="brand-mark"><i></i></span><span>ORBITRA</span></a>
+    <p>Исследуйте дальше.<br>Смотрите выше.</p>
+    <div class="footer-links"><a href="#launches">Запуски</a><a href="#news">Новости</a><a href="#about">О проекте</a></div>
+    <small>© 2026 ORBITRA · Учебный проект</small>
+  </footer>
+
+  <div class="search-overlay" role="dialog" aria-modal="true" aria-label="Поиск по сайту">
+    <button class="overlay-close" type="button" aria-label="Закрыть">×</button>
+    <span>Поиск по орбите</span>
+    <label><input id="globalSearch" type="search" placeholder="Что ищем?"><kbd>Enter</kbd></label>
+    <p>Например: Falcon 9, Artemis, Starlink</p>
+  </div>
+
+  <div class="modal" id="launchModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-panel">
+      <button class="modal-close" type="button" aria-label="Закрыть">×</button>
+      <span class="modal-index">MISSION / 001</span>
+      <div class="modal-status"></div>
+      <h2 id="modalTitle"></h2>
+      <p class="modal-description"></p>
+      <div class="modal-data"></div>
+      <div class="modal-progress"><span></span></div>
+      <small>Данные миссии · The Space Devs</small>
+    </div>
+  </div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>

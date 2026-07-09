@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Все запуски — Orbitra</title>
+  <link rel="icon" type="image/png" href="/favicon/favicon-96x96.png" sizes="96x96" />
+<link rel="shortcut icon" href="/favicon/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-title" content="MyWebSite" />
+<link rel="manifest" href="/favicon/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header class="site-header scrolled">
+    <a class="brand" href="/"><span class="brand-mark"><i></i></span><span>ORBITRA</span></a>
+    <nav class="nav" id="mainNav"><a href="/">Главная</a><a class="active" href="/launches">Запуски</a><a href="/#news">Новости</a><a href="/#about">О проекте</a></nav>
+    <div class="header-actions"><button class="menu-toggle" type="button" aria-label="Открыть меню"><span></span><span></span></button></div>
+  </header>
+  <main class="inner-page">
+    <section class="launches section" id="launches">
+      <div class="section-heading reveal"><div><span class="section-number">КАТАЛОГ МИССИЙ</span><h1>Все космические<br><em>запуски</em></h1></div></div>
+      <div class="controls reveal">
+        <label class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><input id="launchSearch" type="search" placeholder="Название миссии или ракеты"></label>
+        <label class="select-wrap"><span>Статус</span><select id="statusFilter"><option value="all">Все статусы</option><option value="ready">Готов к запуску</option><option value="tbc">Уточняется</option><option value="success">Успешно</option></select></label>
+        <label class="select-wrap"><span>Период</span><select id="dateFilter"><option value="all">Всё время</option><option value="week">7 дней</option><option value="month">30 дней</option></select></label>
+        <button class="view-all" id="resetFilters" type="button">Сбросить <span>↻</span></button>
+      </div>
+      <div class="launch-grid" id="launchGrid"></div>
+      <p class="empty-state" id="emptyState">По вашему запросу ничего не найдено.</p>
+      <button class="button button-outline" id="showMore" type="button">Показать больше <span>↓</span></button>
+    </section>
+  </main>
+  <script src="/js/script.js"></script>
+</body>
+</html>

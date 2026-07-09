@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ launch.name }} — Orbitra</title>
+  <link rel="icon" type="image/png" href="/favicon/favicon-96x96.png" sizes="96x96" />
+<link rel="shortcut icon" href="/favicon/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-title" content="MyWebSite" />
+<link rel="manifest" href="/favicon/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <header class="site-header scrolled">
+    <a class="brand" href="/"><span class="brand-mark"><i></i></span><span>ORBITRA</span></a>
+    <nav class="nav" id="mainNav"><a href="/">Главная</a><a class="active" href="/launches">Запуски</a><a href="/#news">Новости</a><a href="/#about">О проекте</a></nav>
+    <div class="header-actions"><button class="menu-toggle" type="button" aria-label="Открыть меню"><span></span><span></span></button></div>
+  </header>
+  <main class="detail-page">
+    <a class="back-link" href="/launches">← Все запуски</a>
+    <section class="detail-hero">
+      <div class="detail-copy reveal">
+        <span class="status {{ launch.status }}">{{ launch.statusText }}</span>
+        <p class="section-number">{{ launch.provider }} / {{ launch.missionType }}</p>
+        <h1>{{ launch.name }}</h1>
+        <p class="detail-description">{{ launch.description }}</p>
+        {% if launch.webcast %}<a class="button button-primary" href="{{ launch.webcast }}" target="_blank" rel="noopener">Смотреть трансляцию <span>↗</span></a>{% endif %}
+      </div>
+      <div class="detail-visual reveal">
+        {% if launch.image %}<img src="{{ launch.image }}" alt="{{ launch.name }}">{% else %}<div class="detail-planet"></div>{% endif %}
+      </div>
+    </section>
+    <section class="detail-facts reveal">
+      <div><span>Дата и время</span><strong>{{ launch.date|replace('T', ' ')|replace('Z', ' UTC') }}</strong></div>
+      <div><span>Ракета-носитель</span><strong>{{ launch.rocket }}</strong></div>
+      <div><span>Космодром</span><strong>{{ launch.location }}</strong></div>
+      <div><span>Орбита</span><strong>{{ launch.orbit }}</strong></div>
+    </section>
+  </main>
+  <script src="/js/script.js"></script>
+</body>
+</html>
