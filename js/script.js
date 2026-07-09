@@ -1,12 +1,27 @@
 let launches = [];
+let visibleCount = 6;
+let countdownTimer;
+let searchTimer;
+
 const $ = (selector, parent = document) => parent.querySelector(selector);
 const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
 const grid = $("#launchGrid");
-let visibleCount = 6;
 
 function formatDate(value) {
   return new Intl.DateTimeFormat("ru-RU", {
-    day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(new Date(value));
+}
+
+function formatNewsDate(value) {
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric"
   }).format(new Date(value));
 }
 
@@ -33,6 +48,7 @@ async function loadLaunches() {
   const query = $("#launchSearch")?.value.trim() || "";
   const status = $("#statusFilter")?.value || "all";
   const period = $("#dateFilter")?.value || "all";
+
   try {
     const response = await fetch(`/api/launches?q=${encodeURIComponent(query)}&status=${status}&period=${period}&limit=100`);
     if (!response.ok) throw new Error("Ошибка загрузки");
@@ -40,10 +56,10 @@ async function loadLaunches() {
     launches = payload.results;
     render();
     updateHero();
-  } catch (error) {
+  } catch (_error) {
     grid.innerHTML = `<p class="api-error">Не удалось получить данные. Попробуйте обновить страницу позже.</p>`;
-    $("#emptyState").style.display = "none";
-    $("#showMore").style.display = "none";
+    if ($("#emptyState")) $("#emptyState").style.display = "none";
+    if ($("#showMore")) $("#showMore").style.display = "none";
   } finally {
     grid.classList.remove("is-fetching");
   }
@@ -53,41 +69,38 @@ function render() {
   if (!grid) return;
   const shown = launches.slice(0, visibleCount);
   grid.innerHTML = shown.map(cardTemplate).join("");
-  $("#emptyState").style.display = launches.length ? "none" : "block";
-  $("#showMore").style.display = launches.length > visibleCount ? "flex" : "none";
+  if ($("#emptyState")) $("#emptyState").style.display = launches.length ? "none" : "block";
+  if ($("#showMore")) $("#showMore").style.display = launches.length > visibleCount ? "flex" : "none";
   observeReveals();
 }
 
 function updateHero() {
-  const item = launches.find(launch => new Date(launch.date).getTime() > Date.now());
+  const item = launches.find(launch => new Date(launch.date).getTime() > Date.now()) || launches[0];
   if (!item) {
-    $(".launch-provider").textContent = "РАСПИСАНИЕ ОБНОВЛЯЕТСЯ";
-    $(".next-launch-card h2").textContent = "Ожидаем следующий запуск";
+    if ($(".launch-provider")) $(".launch-provider").textContent = "РАСПИСАНИЕ ОБНОВЛЯЕТСЯ";
+    if ($(".next-launch-card h2")) $(".next-launch-card h2").textContent = "Ожидаем следующий запуск";
     $$(".countdown strong").forEach(element => element.textContent = "00");
     return;
   }
-  $("#launchCount").textContent = String(launches.length).padStart(2, "0");
-  $(".launch-provider").textContent = `${item.provider} · ${item.location}`;
-  $(".next-launch-card h2").textContent = item.name;
-  $(".card-detail").onclick = () => location.href = `/launch/${encodeURIComponent(item.id)}`;
-  startCountdown(item.date);
-}
 
-function formatNewsDate(value) {
-  return new Intl.DateTimeFormat("ru-RU", {
-    day: "2-digit", month: "long", year: "numeric"
-  }).format(new Date(value));
+  if ($("#launchCount")) $("#launchCount").textContent = String(launches.length).padStart(2, "0");
+  if ($(".launch-provider")) $(".launch-provider").textContent = `${item.provider} · ${item.location}`;
+  if ($(".next-launch-card h2")) $(".next-launch-card h2").textContent = item.name;
+  if ($(".card-detail")) $(".card-detail").onclick = () => location.href = `/launch/${encodeURIComponent(item.id)}`;
+  startCountdown(item.date);
 }
 
 async function loadNews() {
   const featured = $("#newsFeatured");
   const stack = $("#newsStack");
   if (!featured || !stack) return;
+
   try {
     const response = await fetch("/api/news?limit=4");
     if (!response.ok) throw new Error("Ошибка загрузки новостей");
     const { results } = await response.json();
     if (!results.length) return;
+
     const main = results[0];
     featured.innerHTML = `
       <div class="news-art moon-art"><img src="${escapeHtml(main.image || "/images/moon.jpg")}" alt="${escapeHtml(main.title)}"><span class="scan-line"></span></div>
@@ -102,7 +115,7 @@ async function loadNews() {
       </a>`).join("");
     observeReveals();
   } catch (_error) {
-    // Оставляем редакционную подборку из HTML как резервный вариант.
+    // Оставляем редакционную подборку из HTML как резерв.
   }
 }
 
@@ -110,12 +123,13 @@ function initTicker() {
   const track = $(".ticker-track");
   const original = $(".ticker-group", track);
   if (!track || !original) return;
+
   const rebuild = () => {
     $$(".ticker-group:not(:first-child)", track).forEach(group => group.remove());
     const width = original.getBoundingClientRect().width;
     if (!width) return;
     const copies = Math.max(3, Math.ceil(innerWidth / width) + 2);
-    for (let index = 1; index < copies; index++) {
+    for (let index = 1; index < copies; index += 1) {
       const clone = original.cloneNode(true);
       clone.setAttribute("aria-hidden", "true");
       track.appendChild(clone);
@@ -123,6 +137,7 @@ function initTicker() {
     track.style.setProperty("--ticker-shift", `${width}px`);
     track.style.animationDuration = `${Math.max(14, width / 42)}s`;
   };
+
   rebuild();
   let resizeTimer;
   addEventListener("resize", () => {
@@ -131,31 +146,33 @@ function initTicker() {
   });
 }
 
-let countdownTimer;
 function startCountdown(date) {
   clearInterval(countdownTimer);
   const target = new Date(date);
+
   const tick = () => {
     const remaining = target.getTime() - Date.now();
     if (remaining <= 0) {
+      $$(".countdown strong").forEach(element => element.textContent = "00");
       clearInterval(countdownTimer);
-      updateHero();
       return;
     }
-    const diff = remaining;
+
     const values = [
-      Math.floor(diff / 864e5), Math.floor(diff / 36e5) % 24,
-      Math.floor(diff / 6e4) % 60, Math.floor(diff / 1e3) % 60
+      Math.floor(remaining / 864e5),
+      Math.floor(remaining / 36e5) % 24,
+      Math.floor(remaining / 6e4) % 60,
+      Math.floor(remaining / 1e3) % 60
     ];
     $$(".countdown strong").forEach((element, index) => {
       element.textContent = String(values[index]).padStart(2, "0");
     });
   };
+
   tick();
   countdownTimer = setInterval(tick, 1000);
 }
 
-let searchTimer;
 ["launchSearch", "statusFilter", "dateFilter"].forEach(id => {
   const control = $("#" + id);
   if (!control) return;
@@ -173,6 +190,7 @@ $("#resetFilters")?.addEventListener("click", () => {
   visibleCount = 6;
   loadLaunches();
 });
+
 $("#showMore")?.addEventListener("click", () => {
   visibleCount += 6;
   render();
@@ -184,7 +202,7 @@ function observeReveals() {
       entry.target.classList.add("visible");
       observer.unobserve(entry.target);
     }
-  }), { threshold: .08 });
+  }), { threshold: 0.08 });
   $$(".reveal:not(.visible)").forEach(element => observer.observe(element));
 }
 
@@ -193,6 +211,7 @@ function initStars() {
   if (!canvas) return;
   const context = canvas.getContext("2d");
   let stars = [];
+
   function resize() {
     const ratio = devicePixelRatio || 1;
     canvas.width = innerWidth * ratio;
@@ -201,10 +220,14 @@ function initStars() {
     canvas.style.height = `${innerHeight}px`;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     stars = Array.from({ length: Math.min(180, innerWidth / 7) }, () => ({
-      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
-      r: Math.random() * 1.2 + .15, a: Math.random() * .65 + .15, v: Math.random() * .08 + .02
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      r: Math.random() * 1.2 + 0.15,
+      a: Math.random() * 0.65 + 0.15,
+      v: Math.random() * 0.08 + 0.02
     }));
   }
+
   function draw() {
     context.clearRect(0, 0, innerWidth, innerHeight);
     stars.forEach(star => {
@@ -217,6 +240,7 @@ function initStars() {
     });
     requestAnimationFrame(draw);
   }
+
   resize();
   draw();
   addEventListener("resize", resize);
@@ -227,12 +251,15 @@ window.addEventListener("load", () => setTimeout(() => {
   document.body.classList.remove("is-loading");
   observeReveals();
 }, 850));
+
 addEventListener("scroll", () => $(".site-header")?.classList.toggle("scrolled", scrollY > 40));
 addEventListener("mousemove", event => {
-  if (!$(".cursor-glow")) return;
-  $(".cursor-glow").style.left = event.clientX + "px";
-  $(".cursor-glow").style.top = event.clientY + "px";
+  const glow = $(".cursor-glow");
+  if (!glow) return;
+  glow.style.left = event.clientX + "px";
+  glow.style.top = event.clientY + "px";
 });
+
 $(".menu-toggle")?.addEventListener("click", () => $("#mainNav").classList.toggle("open"));
 $$(".nav a").forEach(link => link.addEventListener("click", () => $("#mainNav").classList.remove("open")));
 $(".search-toggle")?.addEventListener("click", () => {

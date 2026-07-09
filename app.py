@@ -5,6 +5,8 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, render_template, request
 
+from static_launches import STATIC_LAUNCHES
+
 BASE_DIR = Path(__file__).resolve().parent
 DATABASE = Path(os.environ.get("DATABASE_PATH", BASE_DIR / "spacewatch.db"))
 
@@ -22,31 +24,6 @@ def init_db():
     with get_db() as db:
         db.executescript(
             """
-            CREATE TABLE IF NOT EXISTS launches (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                date TEXT NOT NULL,
-                status_id INTEGER,
-                status_name TEXT,
-                status_abbrev TEXT,
-                description TEXT,
-                provider TEXT,
-                rocket TEXT,
-                location TEXT,
-                pad TEXT,
-                image TEXT,
-                webcast TEXT,
-                mission_type TEXT,
-                orbit TEXT,
-                source_url TEXT,
-                updated_at TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS idx_launches_date ON launches(date);
-            CREATE INDEX IF NOT EXISTS idx_launches_status ON launches(status_id);
-            CREATE TABLE IF NOT EXISTS metadata (
-                key TEXT PRIMARY KEY,
-                value TEXT
-            );
             CREATE TABLE IF NOT EXISTS news (
                 id INTEGER PRIMARY KEY,
                 title TEXT NOT NULL,
@@ -61,32 +38,38 @@ def init_db():
         )
 
 
-def serialize_launch(row):
-    status_name = row["status_name"] or "Статус уточняется"
-    status_lower = status_name.lower()
-    if row["status_id"] in (1, 2) or "go" in status_lower:
-        status = "ready"
-    elif row["status_id"] == 3 or "success" in status_lower:
-        status = "success"
-    else:
-        status = "tbc"
+def status_key(item):
+    status_name = (item.get("status_name") or "").lower()
+    status_id = item.get("status_id")
+    if status_id == 3 or "success" in status_name:
+        return "success"
+    if status_id in (1, 2) or "go" in status_name:
+        return "ready"
+    return "tbc"
+
+
+def serialize_launch(item):
     return {
-        "id": row["id"],
-        "name": row["name"],
-        "date": row["date"],
-        "provider": row["provider"] or "Оператор уточняется",
-        "rocket": row["rocket"] or "Носитель уточняется",
-        "location": row["location"] or "Площадка уточняется",
-        "pad": row["pad"] or "",
-        "status": status,
-        "statusText": status_name,
-        "description": row["description"] or "Подробности миссии будут опубликованы позднее.",
-        "image": row["image"],
-        "webcast": row["webcast"],
-        "missionType": row["mission_type"] or "Космический запуск",
-        "orbit": row["orbit"] or "Уточняется",
-        "sourceUrl": row["source_url"],
+        "id": item["id"],
+        "name": item["name"],
+        "date": item["date"],
+        "provider": item.get("provider") or "Оператор уточняется",
+        "rocket": item.get("rocket") or "Носитель уточняется",
+        "location": item.get("location") or "Площадка уточняется",
+        "pad": item.get("pad") or "",
+        "status": status_key(item),
+        "statusText": item.get("status_name") or "Статус уточняется",
+        "description": item.get("description") or "Подробности миссии будут опубликованы позднее.",
+        "image": item.get("image"),
+        "webcast": item.get("webcast"),
+        "missionType": item.get("mission_type") or "Космический запуск",
+        "orbit": item.get("orbit") or "Уточняется",
+        "sourceUrl": item.get("source_url"),
     }
+
+
+def launch_datetime(item):
+    return datetime.fromisoformat(item["date"].replace("Z", "+00:00"))
 
 
 @app.route("/")
@@ -101,57 +84,62 @@ def launches_page():
 
 @app.route("/launch/<launch_id>")
 def launch_detail(launch_id):
-    with get_db() as db:
-        row = db.execute("SELECT * FROM launches WHERE id = ?", (launch_id,)).fetchone()
-    if row is None:
+    launch = next((item for item in STATIC_LAUNCHES if item["id"] == launch_id), None)
+    if launch is None:
         abort(404)
-    return render_template("launch.html", launch=serialize_launch(row))
+    return render_template("launch.html", launch=serialize_launch(launch))
 
 
 @app.route("/api/launches")
 def launches_api():
-    query = request.args.get("q", "").strip()
+    query = request.args.get("q", "").strip().lower()
     status = request.args.get("status", "all")
     period = request.args.get("period", "all")
     limit = min(max(request.args.get("limit", 30, type=int), 1), 100)
 
-    # Каталог показывает ближайшие запуски, поэтому прошедшие события не отправляем на страницу.
-    sql = "SELECT * FROM launches WHERE datetime(date) > datetime('now')"
-    params = []
-    if query:
-        sql += " AND (name LIKE ? OR provider LIKE ? OR rocket LIKE ? OR description LIKE ?)"
-        term = f"%{query}%"
-        params.extend([term] * 4)
-    if status == "ready":
-        sql += " AND status_id IN (1, 2)"
-    elif status == "success":
-        sql += " AND status_id = 3"
-    elif status == "tbc":
-        sql += " AND (status_id IS NULL OR status_id NOT IN (1, 2, 3))"
-    if period in ("week", "month"):
-        days = "+7 days" if period == "week" else "+30 days"
-        sql += " AND datetime(date) <= datetime('now', ?)"
-        params.append(days)
-    sql += " ORDER BY datetime(date) ASC LIMIT ?"
-    params.append(limit)
+    launches = list(STATIC_LAUNCHES)
 
-    with get_db() as db:
-        rows = db.execute(sql, params).fetchall()
-        updated = db.execute("SELECT value FROM metadata WHERE key='last_update'").fetchone()
+    if query:
+        launches = [
+            item
+            for item in launches
+            if query in item["name"].lower()
+            or query in (item.get("provider") or "").lower()
+            or query in (item.get("rocket") or "").lower()
+            or query in (item.get("description") or "").lower()
+        ]
+
+    if status in ("ready", "success", "tbc"):
+        launches = [item for item in launches if status_key(item) == status]
+
+    if period in ("week", "month"):
+        now = datetime.now(timezone.utc)
+        max_days = 7 if period == "week" else 30
+        launches = [
+            item
+            for item in launches
+            if 0 <= (launch_datetime(item) - now).days <= max_days
+        ]
+
+    launches = sorted(launches, key=lambda item: item["date"])[:limit]
     return jsonify(
         {
-            "results": [serialize_launch(row) for row in rows],
-            "count": len(rows),
-            "lastUpdate": updated["value"] if updated else None,
+            "results": [serialize_launch(item) for item in launches],
+            "count": len(launches),
+            "lastUpdate": "2026-07-09T13:10:00+00:00",
         }
     )
 
 
 @app.route("/api/health")
 def health():
-    with get_db() as db:
-        count = db.execute("SELECT COUNT(*) AS count FROM launches").fetchone()["count"]
-    return jsonify({"status": "ok", "launches": count, "time": datetime.now(timezone.utc).isoformat()})
+    return jsonify(
+        {
+            "status": "ok",
+            "launches": len(STATIC_LAUNCHES),
+            "time": datetime.now(timezone.utc).isoformat(),
+        }
+    )
 
 
 @app.route("/api/news")
