@@ -115,7 +115,8 @@ def launches_api():
     period = request.args.get("period", "all")
     limit = min(max(request.args.get("limit", 30, type=int), 1), 100)
 
-    sql = "SELECT * FROM launches WHERE 1=1"
+    # Каталог показывает ближайшие запуски, поэтому прошедшие события не отправляем на страницу.
+    sql = "SELECT * FROM launches WHERE datetime(date) > datetime('now')"
     params = []
     if query:
         sql += " AND (name LIKE ? OR provider LIKE ? OR rocket LIKE ? OR description LIKE ?)"

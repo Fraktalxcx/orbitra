@@ -59,8 +59,13 @@ function render() {
 }
 
 function updateHero() {
-  const item = launches[0];
-  if (!item) return;
+  const item = launches.find(launch => new Date(launch.date).getTime() > Date.now());
+  if (!item) {
+    $(".launch-provider").textContent = "РАСПИСАНИЕ ОБНОВЛЯЕТСЯ";
+    $(".next-launch-card h2").textContent = "Ожидаем следующий запуск";
+    $$(".countdown strong").forEach(element => element.textContent = "00");
+    return;
+  }
   $("#launchCount").textContent = String(launches.length).padStart(2, "0");
   $(".launch-provider").textContent = `${item.provider} · ${item.location}`;
   $(".next-launch-card h2").textContent = item.name;
@@ -131,7 +136,13 @@ function startCountdown(date) {
   clearInterval(countdownTimer);
   const target = new Date(date);
   const tick = () => {
-    const diff = Math.max(0, target - new Date());
+    const remaining = target.getTime() - Date.now();
+    if (remaining <= 0) {
+      clearInterval(countdownTimer);
+      updateHero();
+      return;
+    }
+    const diff = remaining;
     const values = [
       Math.floor(diff / 864e5), Math.floor(diff / 36e5) % 24,
       Math.floor(diff / 6e4) % 60, Math.floor(diff / 1e3) % 60
