@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DATABASE = Path(os.environ.get("DATABASE_PATH", BASE_DIR / "spacewatch.db"))
 API_URL = os.environ.get(
     "LAUNCH_API_URL",
-    "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=30&mode=normal",
+    "https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=30&mode=normal",
 )
 NEWS_API_URL = os.environ.get(
     "NEWS_API_URL",
